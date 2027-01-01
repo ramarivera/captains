@@ -55,3 +55,30 @@ test("fail closed on T3 changes, never load the legacy captain engine", () => {
     /method:|localStorage|thread_send|useCaptainActions|lookout/,
   );
 });
+test("two transfers hide both departures in either order", () => {
+  const oldest = {
+    ...from, id: "original", environmentId: "third",
+    handoff: { state: "departed", environmentId: from.environmentId, threadId: from.id },
+  };
+  assert.deepEqual(displayed([from, oldest, target]), [target]);
+  assert.deepEqual(displayed([oldest, from, target]), [target]);
+});
+test("the supported sidebar keeps scoped selection, labels and consumers", () => {
+  const header = "<SidebarChromeHeader isElectron={isElectron} />";
+  const supported = [
+    "  const threads =\n    excludedEnvironmentIds.size === 0 ? all : filtered;",
+    "  const promotingDraftThreadKeys = usePromotingDraftThreadKeys();",
+    "  render(threads, promotingDraftThreadKeys);",
+    header,
+    "isActive={routeRowThreadKey === threadKey}",
+    "environmentLabel={environmentLabelById.get(thread.environmentId)}",
+  ].join("\n");
+  const result = sidebar(supported);
+  assert.ok(result.includes("const threads = displayed(visibleEnvironments);"));
+  assert.ok(result.includes("render(threads, promotingDraftThreadKeys);"));
+  assert.ok(result.includes(header + "\n      <CaptainStatus />"));
+  assert.ok(result.includes("isActive={routeRowThreadKey === threadKey}"));
+  assert.throws(() => sidebar(supported + header), /Unrecognized/);
+  assert.throws(() => sidebar(supported.replace(header, "")), /Unrecognized/);
+  assert.throws(() => sidebar(supported.replace("threadKey}", "id}")), /scoped/);
+});

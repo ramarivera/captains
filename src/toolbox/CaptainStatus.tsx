@@ -14,16 +14,19 @@ export function CaptainStatus() {
   const [data, setData] = useState<Summary[] | null>(null);
   useEffect(() => {
     const abort = new AbortController();
+    let latest = 0;
     async function read() {
+      const attempt = ++latest;
       try {
         const res = await fetch("http://127.0.0.1:47681/v1/status", {
           cache: "no-store",
-          signal: abort.signal,
+          signal: AbortSignal.any([abort.signal, AbortSignal.timeout(15000)]),
         });
         if (!res.ok) throw Error("offline");
-        setData(await res.json());
+        const next = await res.json();
+        if (!abort.signal.aborted && attempt === latest) setData(next);
       } catch {
-        if (!abort.signal.aborted) setData(null);
+        if (!abort.signal.aborted && attempt === latest) setData(null);
       }
     }
     void read();
