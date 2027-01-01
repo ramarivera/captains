@@ -27,6 +27,12 @@ jobs:
         version: ["0.1.17", "0.1.18", newest nightly]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
       - name: Install
         run: |
           version="${{ matrix.version }}"
@@ -41,13 +47,11 @@ jobs:
           fi
       - name: Tests
         run: |
-          export PATH="$HOME/.captains/tools/bin:$PATH" VP_HOME="$HOME/.captains/tools"
-          cd ~/t3code-captains/apps/web && vp test run src/components/captains
+          cd ~/t3code-captains/apps/web && pnpm exec vp test run src/components/captains
       - name: Types
         run: |
-          export PATH="$HOME/.captains/tools/bin:$PATH" VP_HOME="$HOME/.captains/tools"
           cd ~/t3code-captains/apps/web
-          vp exec effect-tsgo tsrs --noEmit > types.log || true
+          pnpm exec effect-tsgo tsrs --noEmit > types.log || true
           # Only the interface. Some of T3 Code's own packages don't pass on their own.
           if grep '^src/' types.log; then exit 1; fi
 
@@ -87,6 +91,12 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
       - name: Install T3 Code
         run: |
           get() { gh release download "v$T3CODE" -R pingdotgg/t3code -p "$1"; }

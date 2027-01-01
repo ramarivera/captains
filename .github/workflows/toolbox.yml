@@ -1,0 +1,36 @@
+name: Toolbox sidebar
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  sidebar:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        nightly: ["0.1.19-nightly.20270101.7111", "0.1.19-nightly.20270101.7124"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+      - run: pnpm dlx @biomejs/biome@2.6.11 lint src/toolbox/install.mts src/captains/sidebarVisit.ts src/captains/CaptainStatus.tsx tests/toolbox.test.mts tests/selection.browser.test.tsx
+      - run: node --test tests/toolbox.test.mts
+      - name: Install the fork on the supported desktop version
+        run: |
+          git clone --quiet --depth=1 --branch "v${{ matrix.nightly }}" https://github.com/pingdotgg/t3code.git t3
+          node src/toolbox/install.mts t3/apps/web --test
+          cd t3
+          pnpm install --frozen-lockfile --filter '@t3tools/web...'
+      - name: Type-check the patched T3 web app and sidebar tests
+        working-directory: t3/apps/web
+        run: pnpm exec effect-tsgo tsrs --noEmit
+      - name: Click both machine rows and compile the desktop
+        working-directory: t3/apps/web
+        run: |
+          pnpm exec playwright install --with-deps chromium --only-shell
+          pnpm exec vp test run src/components/CaptainSelection.browser.test.tsx
+          pnpm exec vp build

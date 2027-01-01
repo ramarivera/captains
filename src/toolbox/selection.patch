@@ -1,0 +1,74 @@
+diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
+index 63984d85..0268035e 100644
+--- a/apps/web/src/components/Sidebar.tsx
++++ b/apps/web/src/components/Sidebar.tsx
+@@ -1,3 +1,5 @@
++import { CaptainStatus } from "./captains/CaptainStatus";
++import { historyVisit, useHistoryVisit } from "./captains/sidebarVisit";
+ import { isEditableFocused } from "../lib/editableFocus";
+ import { isScopedSelectAllEvent } from "../lib/selectAll";
+ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+@@ -1350,7 +1352,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+     Schema.Boolean,
+   );
+   const showChatList = showThreadList && sidebarView === null && chatsOpen;
+-  const routeRowThreadKey =
++  const readingHistory = useHistoryVisit(
++    threads.find((row) => threadShellKey(row) === routeThreadKey),
++  );
++  const routeRowThreadKey = readingHistory ? routeThreadKey :
+     routeThreadRef === null
+       ? null
+       : scopedThreadKey(resolveListedAncestorThreadRef(routeThreadRef, threads));
+@@ -1851,7 +1856,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+     return router.navigate({
+       to: "/$environmentId/$threadId",
+       params: buildThreadRouteParams(threadRef),
+-      ...(state ? { state } : {}),
++      state: {
++        ...state,
++        captainsHistory: historyVisit(
++          threads.find((row) => threadShellKey(row) === scopedThreadKey(threadRef)),
++        ),
++      },
+     });
+   };
+
+@@ -4115,7 +4125,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+       isRouteThread={routeThreadKey === threadKey}
+       readOpensPullRequestsInRightPanel={readOpensPullRequestsInRightPanel}
+       jumpLabel={showJumpHints ? (jumpLabelByKey.get(threadKey) ?? null) : null}
+-      environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
++      environmentLabel={thread.handoff?.state === "departed"
++        ? (environmentLabelById.get(thread.environmentId) ?? thread.environmentId) + " · history"
++        : environmentLabelById.get(thread.environmentId) ?? null}
+       environmentMachine={environmentMachineById.get(thread.environmentId) ?? "server"}
+       project={projectByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null}
+       projectIconFallbacks={projectIconFallbacksByKey.get(
+@@ -4179,6 +4191,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+               if (showRecentSearches) clearSearchHighlight();
+             }}
+           >
++            <CaptainStatus />
+             <SidebarNav
+               threads={threads}
+               partition={sidebarPartition}
+diff --git a/apps/web/src/components/chat/ThreadHandoffBanner.tsx b/apps/web/src/components/chat/ThreadHandoffBanner.tsx
+index aa2b3ddc..7512bbde 100644
+--- a/apps/web/src/components/chat/ThreadHandoffBanner.tsx
++++ b/apps/web/src/components/chat/ThreadHandoffBanner.tsx
+@@ -1,3 +1,4 @@
++import { useHistoryVisit } from "../captains/sidebarVisit";
+ import { useAtomValue } from "@effect/atom-react";
+ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+ import { environmentTurnedOff } from "@t3tools/client-runtime/state/connections";
+@@ -61,7 +62,8 @@ export function ThreadHandoffFollower({
+   const connected = useConnectedEnvironmentIds();
+   const catalog = useAtomValue(environmentCatalog.catalogValueAtom);
+   const handoff = shell?.handoff;
+-  if (shell == null || handoff?.state !== "departed") return null;
++  const history = useHistoryVisit(shell);
++  if (history || shell == null || handoff?.state !== "departed") return null;
+   if (environmentTurnedOff(catalog, handoff.environmentId)) return null;
+   const there = scopeThreadRef(handoff.environmentId, handoff.threadId);
+   return connected.includes(handoff.environmentId) ? (
