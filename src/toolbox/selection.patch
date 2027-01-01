@@ -45,14 +45,14 @@ index 63984d85..0268035e 100644
        environmentMachine={environmentMachineById.get(thread.environmentId) ?? "server"}
        project={projectByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null}
        projectIconFallbacks={projectIconFallbacksByKey.get(
-@@ -4179,6 +4191,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
-               if (showRecentSearches) clearSearchHighlight();
-             }}
-           >
+@@ -4188,6 +4200,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+                 setSidebarView(view);
+               }}
+             />
 +            <CaptainStatus />
-             <SidebarNav
-               threads={threads}
-               partition={sidebarPartition}
+             <SidebarThreadHeader
+               hasProjects={projects.length > 0 || excludedIds.length > 0}
+               projectScope={
 diff --git a/apps/web/src/components/chat/ThreadHandoffBanner.tsx b/apps/web/src/components/chat/ThreadHandoffBanner.tsx
 index aa2b3ddc..7512bbde 100644
 --- a/apps/web/src/components/chat/ThreadHandoffBanner.tsx
