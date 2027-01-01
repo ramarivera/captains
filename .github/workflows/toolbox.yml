@@ -5,6 +5,10 @@ permissions:
 jobs:
   sidebar:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        nightly: ["0.1.19-nightly.20270101.7111", "0.1.19-nightly.20270101.7124"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,10 +21,13 @@ jobs:
       - run: node --test tests/toolbox.test.mts
       - name: Install the fork on the supported desktop version
         run: |
-          git clone --quiet --depth=1 --branch v0.1.19-nightly.20270101.7111 https://github.com/pingdotgg/t3code.git t3
+          git clone --quiet --depth=1 --branch "v${{ matrix.nightly }}" https://github.com/pingdotgg/t3code.git t3
           node src/toolbox/install.mts t3/apps/web --test
           cd t3
           pnpm install --frozen-lockfile --filter '@t3tools/web...'
+      - name: Type-check the patched T3 web app and sidebar tests
+        working-directory: t3/apps/web
+        run: pnpm exec effect-tsgo tsrs --noEmit
       - name: Click both machine rows and compile the desktop
         working-directory: t3/apps/web
         run: |

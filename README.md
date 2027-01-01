@@ -1,17 +1,13 @@
-# Toolbox Captains
+# Captains for Toolbox
 
-The [Toolbox desktop build](src/toolbox/README.md) shows daemon status and follows T3 handoffs.
-Use the Toolbox publisher for this fork. The upstream installer below builds the original standalone edition.
-
-# Captains
-
-Permanent agents that live at the top of your T3 Code sidebar. Each one has a job, a face, and its own crew of threads.
+This fork keeps [SoulSniper’s Captains](https://github.com/SoulSniper-V2/captains) in the T3 Code sidebar.
+On supported Nightlies you can open a transferred thread’s read-only history on its original machine
+and check [Toolbox captain status](src/toolbox/README.md) over the tailnet. Grok Bot handles owner messages.
+The daemon keeps running when the desktop closes.
 
 ![T3 Code with six pixel captains at the top of the sidebar and a dithered planet behind the composer](media/window.webp)
 
 > **Unofficial.** Captains is a custom frontend for [T3 Code](https://github.com/pingdotgg/t3code), made by [@be_arsh](https://x.com/be_arsh). It isn't affiliated with or endorsed by T3 Tools, Inc.
-
-You don't fork the app. T3 Code has a menu item, **View → Use Custom Frontend…**, that loads your build of the interface into the app you already have. The app and its server keep updating like normal, and one click puts the original interface back.
 
 ## What you get
 
@@ -49,20 +45,13 @@ You don't fork the app. T3 Code has a menu item, **View → Use Custom Frontend�
 
 ## Install
 
-You need [T3 Code](https://t3.codes) on desktop. Paste this into any T3 Code thread, and your agent does the rest:
-
-```text
-Install Captains for me: https://github.com/SoulSniper-V2/captains
-
-Read install.sh first and tell me in a few lines what it does. Then run
-it. It finds my T3 Code version by itself and takes a few minutes. When
-it's done, give me the path it printed and the clicks that are left.
-```
-
-Or run it yourself:
+Use the [Toolbox publisher](https://github.com/ramarivera/toolbox) for managed desktops.
+For a standalone installation, clone this fork and run its installer from the checkout.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/SoulSniper-V2/captains/main/install.sh | bash
+git clone https://github.com/ramarivera/captains.git
+cd captains
+bash install.sh
 ```
 
 Then, in T3 Code:
@@ -80,11 +69,16 @@ To go back, choose **View → Restore Bundled Frontend**.
 
 ### Versions
 
-Works with v0.1.17 and newer. If a new nightly changes the same lines Captains does, the installer builds the interface from the last version that fits, and you can run it again once Captains catches up. A [daily check](https://github.com/SoulSniper-V2/captains/actions/workflows/test.yml) tries the newest nightly.
+The Toolbox status panel and machine-specific history selection support these T3 versions.
 
-The installer runs on macOS, Linux and Windows. On Windows, use Git Bash, which comes with [Git](https://git-scm.com/downloads/win).
+- `0.1.19-nightly.20261231.7098`
+- `0.1.19-nightly.20270101.7111`
+- `0.1.19-nightly.20270101.7124`
 
-It finds your version by itself, except for the Linux AppImage. For that one, or for any other version, add it at the end: `curl -fsSL https://raw.githubusercontent.com/SoulSniper-V2/captains/main/install.sh | bash -s -- 0.1.18`
+On 0.1.17, 0.1.18 and other versions the installer builds the original Captains interface without those two additions.
+If a newer release no longer fits, it reports which earlier source it used. Check the printed build version.
+On Windows use Git Bash. For Linux AppImage or manual selection, pass the exact installed version to
+`bash install.sh 0.1.19-nightly.20270101.7124`.
 
 ### When T3 Code updates
 

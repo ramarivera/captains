@@ -19,3 +19,18 @@ test("the fork keeps its existing sidebar, status stays read-only and works remo
 test("unsupported versions never substitute another sidebar", () => {
   assert.throws(() => install("/missing-captains-checkout/apps/web"));
 });
+
+test("the fork installer and README agree on Toolbox support", () => {
+  const script = source("../install.sh");
+  const docs = source("../README.md");
+  assert.equal(docs.match(/^# /gm)?.length, 1);
+  assert.match(script, /repo="https:\/\/github.com\/ramarivera\/captains.git"/);
+  const versions = script.match(/local supported="([^"]+)"/)?.[1]?.split(" ");
+  assert.deepEqual(versions, [
+    "0.1.19-nightly.20261231.7098",
+    "0.1.19-nightly.20270101.7111",
+    "0.1.19-nightly.20270101.7124",
+  ]);
+  for (const version of versions) assert.ok(docs.includes(version));
+  assert.match(script, /without Toolbox status or the history fix/);
+});

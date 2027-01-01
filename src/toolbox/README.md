@@ -5,9 +5,9 @@ machine labels and row actions. The status panel reads aggregate counts and scor
 HTTPS from the Workbench tailnet address on port 47681. Set VITE_CAPTAIN_STATUS_BASE
 at build time for another writer. Grok Bot and Toolbox own the captain rules.
 
-In a clean T3 v0.1.19-nightly.20270101.7111 checkout use Node 24 and run
+In a clean [supported T3 checkout](../../README.md#versions) use Node 24 and run
 `node src/toolbox/install.mts <absolute-path-to-apps/web> --test` from the fork.
-Install the web workspace from T3 with pnpm, then run
+Install the web workspace from T3 with pnpm, then run `pnpm exec effect-tsgo tsrs --noEmit` and
 `pnpm exec vp test run src/components/CaptainSelection.browser.test.tsx` from apps/web.
 
 A transfer moves the live conversation. The old machine keeps readable history.
