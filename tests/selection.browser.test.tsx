@@ -179,3 +179,75 @@ it.each([true, false])(
     }
   },
 );
+
+it("distinguishes a complaint, a stuck worker and a running project without empty scores", async () => {
+  using stack = new DisposableStack();
+  stack.defer(() => vi.restoreAllMocks());
+  const style = document.createElement("style");
+  style.textContent = css;
+  document.head.append(style);
+  stack.defer(() => style.remove());
+  const scores = ["captain", "worker"].flatMap((role) =>
+    [
+      "instructions-ignored",
+      "imaginary-blockers",
+      "missed-queue",
+      "unblocked-threads",
+      "task-masturbation",
+    ].map((category) => ({ role, category, rate: null })),
+  );
+  const running = {
+    health: "running",
+    session: 2,
+    workers: 4,
+    pending: 0,
+    scores,
+  };
+  const fetchOther = window.fetch.bind(window);
+  vi.spyOn(window, "fetch").mockImplementation((url, init) => {
+    if (!String(url).endsWith("/v1/status")) return fetchOther(url, init);
+    return Promise.resolve(
+      Response.json([
+        { ...running, project: "Toolbox" },
+        {
+          ...running,
+          project: "ONYXIO",
+          workers: 3,
+          pending: 1,
+          stuckWorkers: 1,
+          stuckMinutes: 18,
+        },
+        {
+          ...running,
+          project: "Swole",
+          workers: 2,
+          pending: 1,
+          complaints: 1,
+          complaintCategory: "Instructions ignored",
+        },
+      ]),
+    );
+  });
+  await using screen = await render(
+    <SidebarProvider>
+      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+    </SidebarProvider>,
+  );
+  await userEvent.click(screen.getByText("1 complaint", { exact: true }));
+  await expect
+    .element(page.getByText("1 worker stuck for 18 min", { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(page.getByText("Instructions ignored", { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(page.getByText("Toolbox", { exact: true }))
+    .toBeVisible();
+  expect(document.querySelector(".hothead-detail")?.textContent).not.toContain(
+    "—",
+  );
+  await userEvent.keyboard("{Escape}");
+  await expect
+    .element(screen.getByText("Inbox", { exact: true }))
+    .toBeVisible();
+});
