@@ -177,6 +177,9 @@ Run this again in a day or two to catch up."
     [ -n "$patch" ] || die "Captains doesn't fit T3 Code $older. Please open an issue: https://github.com/SoulSniper-V2/captains/issues"
   fi
   git apply "$patch"
+  if [ "$(basename "$patch")" = "0.1.19-nightly.20261231.7098.patch" ]; then
+    git apply "$here/src/toolbox/selection.patch"
+  fi
   cp -R "$here/src/captains" apps/web/src/components/
   # Before 0.1.18, T3 Code had one entry for all its contracts.
   grep -q '"./ipc"' packages/contracts/package.json ||

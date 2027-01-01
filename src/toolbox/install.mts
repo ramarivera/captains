@@ -1,48 +1,39 @@
-import { cpSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { cpSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
-// Apply to the stock T3 desktop web app. Never import the upstream lookout or CaptainSidebar.
-export function sidebar(text: string) {
-  function replace(needle: string, update: string) {
-    if (text.split(needle).length !== 2)
-      throw Error("Unrecognized T3 sidebar: " + needle);
-    text = text.replace(needle, update);
-  }
-  replace(
-    "const threads =\n    excludedEnvironmentIds.size === 0",
-    "const visibleEnvironments =\n    excludedEnvironmentIds.size === 0",
-  );
-  replace(
-    "  const promotingDraftThreadKeys = usePromotingDraftThreadKeys();",
-    "  const threads = displayed(visibleEnvironments);\n  const promotingDraftThreadKeys = usePromotingDraftThreadKeys();",
-  );
-  replace(
-    "<SidebarChromeHeader isElectron={isElectron} />",
-    "<SidebarChromeHeader isElectron={isElectron} />\n      <CaptainStatus />",
-  );
+// Use the same Captains overlay as install.sh. Fail on drift before publishing.
+export const supported = "0.1.19-nightly.20261231.7098.patch";
+const git = (cwd: string, ...args: string[]) =>
+  execFileSync("git", args, { cwd, encoding: "utf8" });
+export function install(web: string, test = false) {
+  const root = resolve(web, "../..");
+  const source = resolve(import.meta.dirname, "..");
+  const overlay = join(source, "patches", supported);
+  const selection = join(import.meta.dirname, "selection.patch");
+  git(root, "apply", "--check", overlay);
+  git(root, "apply", overlay);
+  git(root, "apply", selection);
+  const components = join(web, "src/components");
+  cpSync(join(source, "captains"), join(components, "captains"), {
+    recursive: true,
+  });
+  if (test)
+    cpSync(
+      join(source, "../tests/selection.browser.test.tsx"),
+      join(components, "CaptainSelection.browser.test.tsx"),
+    );
+  const text = readFileSync(join(components, "Sidebar.tsx"), "utf8");
   if (
-    !text.includes("isActive={routeRowThreadKey === threadKey}") ||
-    !text.includes(
-      "environmentLabel={environmentLabelById.get(thread.environmentId)",
-    )
+    !text.includes("<CaptainStatus />") ||
+    !text.includes("<ListedThreadRow") ||
+    !text.includes("<CaptainSidebar") ||
+    !text.includes("captainsHistory: historyVisit(")
   )
-    throw Error("T3 sidebar lost scoped selection or machine labels");
-  return (
-    'import { displayed } from "./captains/threads.mts";\nimport { CaptainStatus } from "./captains/CaptainStatus";\n' +
-    text
-  );
+    throw Error("Incomplete Captains sidebar installation");
 }
-export function install(web: string, source = import.meta.dirname) {
-  const dir = join(web, "src/components");
-  const target = join(dir, "Sidebar.tsx");
-  const updated = sidebar(readFileSync(target, "utf8"));
-  for (const part of ["threads.mts", "CaptainStatus.tsx"])
-    cpSync(join(source, part), join(dir, "captains", part));
-  writeFileSync(target, updated);
-}
-
 if (import.meta.main) {
   const web = process.argv[2];
   if (!web) throw Error("Pass the T3 apps/web folder");
-  install(web);
+  install(resolve(web), process.argv[3] === "--test");
 }

@@ -1,13 +1,18 @@
-# Read-only desktop view
+# Toolbox in Captains
 
-Toolbox builds this entry point against the exact T3 desktop tag. From the fork root run
-`node src/toolbox/install.mts <path-to-t3-apps/web>` in a clean T3 source checkout before its web build.
-Only this directory's two UI modules enter the build. The Toolbox publisher never runs the upstream installer.
-The web app reads the local daemon's aggregate status at `http://127.0.0.1:47681/v1/status`.
-It doesn't own captain sessions, credentials, worker commands or decisions. Grok Bot handles conversation.
+The fork builds SoulSniper's Captains sidebar, including its sections, pins, crews, Chats,
+machine labels and row actions. The status panel reads aggregate counts and scores over
+HTTPS from the Workbench tailnet address on port 47681. Set VITE_CAPTAIN_STATUS_BASE
+at build time for another writer. Grok Bot and Toolbox own the captain rules.
 
-T3 keys selection by environment and thread. A transfer leaves a departure record behind.
-Before T3 builds the sidebar groups, drop the departure only when its matching destination is present.
-An unavailable destination leaves the source visible.
+In a clean T3 v0.1.19-nightly.20270101.7111 checkout use Node 24 and run
+`node src/toolbox/install.mts <absolute-path-to-apps/web> --test` from the fork.
+Install the web workspace from T3 with pnpm, then run
+`pnpm exec vp test run src/components/CaptainSelection.browser.test.tsx` from apps/web.
 
-Use Node 24 or newer. Run `node --test tests/toolbox.test.mts` in the fork.
+A transfer moves the live conversation. The old machine keeps readable history.
+Captains splits held rows out before T3 filters Chats, so a transfer can appear
+in both sections. Explicit sidebar visits to history now carry the exact machine,
+thread and transfer ID in the navigation entry. Links and later moves still follow
+T3's normal handoff. The source remains read-only. Distinct threads with identical
+titles and local IDs continue to open independently.

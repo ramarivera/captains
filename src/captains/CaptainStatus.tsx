@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 
+// This is an aggregate, read-only view. A remote desktop must contact the writer.
+const base =
+  import.meta.env.VITE_CAPTAIN_STATUS_BASE ||
+  "https://workbench.xalda-procyon.ts.net:47681";
 type Summary = {
   project: string;
   pending: number;
@@ -18,7 +22,7 @@ export function CaptainStatus() {
     async function read() {
       const attempt = ++latest;
       try {
-        const res = await fetch("http://127.0.0.1:47681/v1/status", {
+        const res = await fetch(new URL("/v1/status", base), {
           cache: "no-store",
           signal: AbortSignal.any([abort.signal, AbortSignal.timeout(15000)]),
         });
