@@ -1,3 +1,8 @@
+# Toolbox Captains
+
+The [Toolbox desktop build](src/toolbox/README.md) shows daemon status and follows T3 handoffs.
+Use the Toolbox publisher for this fork. The upstream installer below builds the original standalone edition.
+
 # Captains
 
 Permanent agents that live at the top of your T3 Code sidebar. Each one has a job, a face, and its own crew of threads.
