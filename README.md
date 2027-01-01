@@ -46,7 +46,7 @@ The daemon keeps running when the desktop closes.
 ## Install
 
 Use the [Toolbox publisher](https://github.com/ramarivera/toolbox) for managed desktops.
-For a standalone installation, clone this fork and run its installer from the checkout.
+For a standalone installation, use Node 24+ and pnpm. Clone this fork and run its installer from the checkout.
 
 ```sh
 git clone https://github.com/ramarivera/captains.git
@@ -61,7 +61,7 @@ Then, in T3 Code:
 3. Choose **Trust and Use**.
 4. For the dithered planet, pick **Moonlight** in **Settings → Appearance**.
 
-It downloads the source of the T3 Code version you have, adds Captains and builds it into `~/t3code-captains`. If you don't have [Vite+](https://viteplus.dev/guide/), the tool T3 Code builds with, it keeps a private copy in `~/.captains` and leaves your shell alone. It also adds the Moonlight theme, unless you already have it, and a skill that teaches your agents how Captains works.
+It downloads the source of the T3 Code version you have, adds Captains and builds it into `~/t3code-captains`. It uses the Vite+ version in that release's pnpm lockfile. It also adds the Moonlight theme, unless you already have it, and a skill that teaches your agents how Captains works.
 
 **Read the code before you trust it.** A custom frontend runs with your desktop app's permissions: it can read your conversations and run commands. That goes for this one too. Everything Captains adds is in [`src`](src).
 
@@ -82,7 +82,7 @@ On Windows use Git Bash. For Linux AppImage or manual selection, pass the exact 
 
 ### When T3 Code updates
 
-The app updates itself. This frontend stays at the version you built, so run the installer again to catch up.
+The app updates itself. To update the frontend, run `git pull --ff-only` in your Captains clone, then run `bash install.sh` again.
 
 To remove everything, choose **View → Restore Bundled Frontend**, then delete `~/t3code-captains`, `~/.captains`, `~/.agents/skills/captains` and `~/.claude/skills/captains`. Your captains' own notes and faces are in `~/.t3-captains`.
 

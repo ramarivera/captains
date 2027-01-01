@@ -16,9 +16,10 @@ import {
   ProjectId,
   ThreadId,
 } from "@t3tools/contracts/baseSchemas";
+import { useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { render } from "../../test/render";
+import { act, render } from "../../test/render";
 import { makeThreadFixture } from "../test-fixtures";
 import { I18nProvider } from "../i18n/I18nProvider";
 import {
@@ -103,10 +104,13 @@ it.each([true, false])(
         scripts: [],
       })),
     );
+    let updateChat: (next: typeof chat) => void;
     const root = createRootRoute({
       component: function Screen() {
         const params = useParams({ strict: false });
-        const shell = rows.find(
+        const [current, setChat] = useState(chat);
+        updateChat = setChat;
+        const shell = [pin, current].find(
           (row) =>
             row.environmentId === params.environmentId &&
             row.id === params.threadId,
@@ -176,6 +180,25 @@ it.each([true, false])(
       await expect
         .poll(() => router.state.location.pathname)
         .toBe("/mini/archive");
+
+      await userEvent.click(row(chat));
+      await expect.element(row(chat)).toHaveAttribute("aria-current", "page");
+      expect(router.state.location.pathname).toBe("/book/source");
+      const next = ThreadId.make("new-archive");
+      const moved = makeThreadFixture({
+        ...chat,
+        handoff: {
+          state: "departed",
+          handoffId: "later-move",
+          environmentId: mini,
+          label: "Mac mini",
+          threadId: next,
+        },
+      });
+      await act(() => updateChat(moved));
+      await expect
+        .poll(() => router.state.location.pathname)
+        .toBe("/mini/new-archive");
     }
   },
 );

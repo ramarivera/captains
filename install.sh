@@ -5,8 +5,7 @@
 #   ./install.sh 0.1.17          for a version it can't find by itself
 #   CAPTAINS_DIR=~/somewhere ./install.sh
 #
-# It writes to ~/t3code-captains (the build), ~/.captains (this repo and, if you don't have Vite+, a
-# private copy of it), ~/.t3/userdata/themes (the Moonlight theme), and ~/.agents/skills/captains and
+# It writes to ~/t3code-captains (the build), ~/.captains (this repo), ~/.t3/userdata/themes (the Moonlight theme), and ~/.agents/skills/captains and
 # ~/.claude/skills/captains (how your agents use Captains).
 set -euo pipefail
 
@@ -18,22 +17,6 @@ mark="Captains sidebar (added by install.sh)"
 
 say() { printf '\n%s\n' "$*"; }
 die() { printf '\n%s\n' "$*" >&2; exit 1; }
-
-# Vite+ builds T3 Code. Uses yours, or keeps one in ~/.captains that nothing else sees.
-find_vp() {
-  command -v vp >/dev/null && return
-  export VP_HOME="$home/tools"
-  export PATH="$VP_HOME/bin:$PATH"
-  [ -x "$VP_HOME/bin/vp" ] && return
-  say "Getting Vite+, the tool T3 Code builds with"
-  mkdir -p "$home/tools-home"
-  local setup="$home/vite-plus.sh"
-  curl -fsSL https://vite.plus -o "$setup" || die "Couldn't download Vite+. Check your connection and run this again."
-  # Its own HOME, so it leaves your shell profile alone.
-  HOME="$home/tools-home" VP_NODE_MANAGER=no CI=1 bash "$setup" >"$home/vite-plus.log" 2>&1 </dev/null ||
-    die "Vite+ didn't install. The log is in $home/vite-plus.log"
-  [ -x "$VP_HOME/bin/vp" ] || die "Vite+ didn't install. The log is in $home/vite-plus.log"
-}
 
 # Prints the version of the T3 Code you have. With both a stable release and a nightly, it is the one
 # that is running, then the stable one. Stable releases install as "T3 Code (Beta)".
@@ -155,10 +138,25 @@ main() {
   say "T3 Code $version → $dir"
 
   if [ -e "$dir" ]; then
-    # Only ever replace a checkout this script made and nobody has edited.
-    { [ "$(git -C "$dir" config captains.made 2>/dev/null || true)" = yes ] ||
-      [ "$(git -C "$dir" log -1 --format=%s 2>/dev/null || true)" = "$mark" ]; } && [ -z "$(git -C "$dir" status --porcelain)" ] ||
-      die "$dir already exists and has something in it that this script didn't make. Move it, or set CAPTAINS_DIR."
+    # Old installers committed their overlay. New builds leave a staged tree,
+    # and remove only that exact generated patch before switching versions.
+    local tree
+    tree="$(git -C "$dir" config captains.tree 2>/dev/null || true)"
+    if [ -n "$tree" ]; then
+      [ "$(git -C "$dir" rev-parse HEAD)" = "$(git -C "$dir" config captains.base)" ] &&
+        [ "$(git -C "$dir" write-tree)" = "$tree" ] &&
+        git -C "$dir" diff --quiet &&
+        [ -z "$(git -C "$dir" ls-files --others --exclude-standard)" ] ||
+        die "Local changes in $dir. Move it, or set CAPTAINS_DIR."
+      git -C "$dir" diff --cached --binary --no-ext-diff --no-renames HEAD |
+        git -C "$dir" apply --reverse --index || die "Couldn't remove the previous overlay."
+      git -C "$dir" config --unset captains.tree
+    else
+      { [ "$(git -C "$dir" config captains.made 2>/dev/null || true)" = yes ] ||
+        [ "$(git -C "$dir" log -1 --format=%s 2>/dev/null || true)" = "$mark" ]; } &&
+        [ -z "$(git -C "$dir" status --porcelain)" ] ||
+        die "$dir already exists and has something in it that this script didn't make. Move it, or set CAPTAINS_DIR."
+    fi
     get_source "$version" || die "T3 Code has no release tag v$version."
   else
     git -c advice.detachedHead=false clone --quiet --depth 1 -c core.autocrlf=false -c core.longpaths=true --branch "v$version" "$upstream" "$dir" || die "T3 Code has no release tag v$version."
@@ -198,15 +196,16 @@ Run this again in a day or two to catch up."
     echo 'export * from "@t3tools/contracts";' > apps/web/src/components/captains/contracts.ts
   grep -qx '/dist' .git/info/exclude 2>/dev/null || { mkdir -p .git/info; echo '/dist' >> .git/info/exclude; }
   git add -A apps/web/src
-  git -c user.name=captains -c user.email=captains@localhost -c commit.gpgsign=false commit --quiet -m "$mark"
+  git config captains.base "$(git rev-parse HEAD)"
+  git config captains.tree "$(git write-tree)"
 
-  find_vp
+  command -v pnpm >/dev/null || die "Install Node 24+ and pnpm first."
   say "Getting packages"
   # Only what the interface needs, not the server or the mobile apps.
-  vp i --frozen-lockfile --filter '@t3tools/web...' </dev/null
+  pnpm install --frozen-lockfile --filter '@t3tools/web...' </dev/null
   say "Building"
   # A release's own package.json can still have the version before it.
-  (cd apps/web && APP_VERSION="$version" T3CODE_WEB_SOURCEMAP=0 vp build --outDir "$dir/dist" --emptyOutDir </dev/null)
+  (cd apps/web && APP_VERSION="$version" T3CODE_WEB_SOURCEMAP=0 pnpm exec vp build --outDir "$dir/dist" --emptyOutDir </dev/null)
   [ -f "$dir/dist/index.html" ] || die "The build finished without an index.html. Please open an issue: https://github.com/ramarivera/captains/issues"
 
   # The dithered planet. Never overwrites a Moonlight you already have.
